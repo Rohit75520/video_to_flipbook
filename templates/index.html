@@ -1,0 +1,88 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Video to Flipbook</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #333; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background-color: #f8f9fa; }
+        h1 { text-align: center; color: #212529; }
+        .container { background-color: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: .5rem; font-weight: 500; }
+        input[type="file"], input[type="number"] { width: 100%; padding: .5rem; border: 1px solid #ced4da; border-radius: 4px; }
+        .btn { display: inline-block; font-weight: 400; text-align: center; vertical-align: middle; cursor: pointer; border: 1px solid transparent; padding: .5rem 1rem; font-size: 1rem; border-radius: .25rem; color: #fff; background-color: #007bff; border-color: #007bff; width: 100%; box-sizing: border-box; }
+        .btn:hover { background-color: #0056b3; border-color: #004085; }
+        .loader { display: none; margin: 1.5rem auto; border: 5px solid #f3f3f3; border-radius: 50%; border-top: 5px solid #007bff; width: 50px; height: 50px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .download-section { text-align: center; margin-top: 2rem; }
+        .download-link { font-size: 1.2rem; font-weight: bold; color: #28a745; text-decoration: none; padding: .75rem 1.5rem; border: 2px solid #28a745; border-radius: 5px; }
+        .download-link:hover { background-color: #28a745; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Video to Flipbook Generator</h1>
+        <form id="upload-form" action="/upload" method="post" enctype="multipart/form-data">
+            <div class="form-group">
+                <label for="video">1. Select a Video File</label>
+                <input type="file" id="video" name="video" accept="video/*" required>
+            </div>
+            <div class="form-group">
+                <label for="frame_rate">2. Frames per Second (FPS) for Flipbook</label>
+                <input type="number" id="frame_rate" name="frame_rate" value="10" min="1" max="60" required>
+            </div>
+            <button type="submit" class="btn">3. Generate PDF</button>
+        </form>
+        <div id="loader" class="loader"></div>
+        <div id="download-container" class="download-section"></div>
+    </div>
+
+    <script>
+        document.getElementById('upload-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            var form = e.target;
+            var formData = new FormData(form);
+            var loader = document.getElementById('loader');
+            var downloadContainer = document.getElementById('download-container');
+            var submitButton = form.querySelector('.btn');
+
+            loader.style.display = 'block';
+            downloadContainer.innerHTML = '';
+            submitButton.disabled = true;
+            submitButton.style.backgroundColor = '#6c757d';
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loader.style.display = 'none';
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    submitButton.disabled = false;
+                    submitButton.style.backgroundColor = '#007bff';
+                } else if (data.download_url) {
+                    let link = document.createElement('a');
+                    link.href = data.download_url;
+                    link.textContent = 'Download Your Flipbook PDF';
+                    link.className = 'download-link';
+                    downloadContainer.appendChild(link);
+                    submitButton.disabled = false;
+                    submitButton.style.backgroundColor = '#007bff';
+                }
+            })
+            .catch(error => {
+                loader.style.display = 'none';
+                submitButton.disabled = false;
+                submitButton.style.backgroundColor = '#007bff';
+                alert('An unexpected error occurred. Please try again.');
+                console.error('Error:', error);
+            });
+        });
+    </script>
+</body>
+</html>
